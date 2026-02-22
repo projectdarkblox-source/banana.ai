@@ -2,13 +2,14 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Link, useLocation } from 'react-router-dom';
-import { Sparkles, LayoutGrid, Home } from 'lucide-react';
+import { Sparkles, LayoutGrid, BookOpen } from 'lucide-react';
 interface HeaderProps {
   children?: React.ReactNode;
 }
 export function Header({ children }: HeaderProps) {
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const isDocs = location.pathname === '/docs';
   return (
     <header className="h-14 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-4 shrink-0 z-50">
       <div className="flex items-center gap-4">
@@ -25,6 +26,12 @@ export function Header({ children }: HeaderProps) {
             <Button variant={isHome ? "secondary" : "ghost"} size="sm" className="gap-2">
               <LayoutGrid className="w-4 h-4" />
               Projects
+            </Button>
+          </Link>
+          <Link to="/docs">
+            <Button variant={isDocs ? "secondary" : "ghost"} size="sm" className="gap-2">
+              <BookOpen className="w-4 h-4" />
+              Docs
             </Button>
           </Link>
         </nav>

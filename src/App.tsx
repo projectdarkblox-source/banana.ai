@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { ProjectHub } from '@/pages/ProjectHub';
 import { StudioPage } from '@/pages/StudioPage';
+import { DocsPage } from '@/pages/DocsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { Toaster } from 'sonner';
 function App() {
@@ -9,6 +10,7 @@ function App() {
     <>
       <Routes>
         <Route path="/" element={<ProjectHub />} />
+        <Route path="/docs" element={<DocsPage />} />
         <Route path="/project/:sessionId" element={<StudioPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

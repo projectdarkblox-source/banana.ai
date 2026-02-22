@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Search, Clock, Trash2, Layout, Loader2, ArrowRight } from 'lucide-react';
+import { Plus, Search, Clock, Trash2, Layout, Loader2, ArrowRight, BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +27,7 @@ export function ProjectHub() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [showSetupTip, setShowSetupTip] = useState(true);
   useEffect(() => {
     loadSessions();
   }, []);
@@ -60,7 +61,7 @@ export function ProjectHub() {
       toast.error('Failed to delete project');
     }
   };
-  const filteredSessions = sessions.filter(session => 
+  const filteredSessions = sessions.filter(session =>
     session.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
   return (
@@ -79,14 +80,47 @@ export function ProjectHub() {
           </div>
           <div className="relative w-full md:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search projects..." 
+            <Input
+              placeholder="Search projects..."
               className="pl-9"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
         </div>
+        {/* Setup Tip Banner - Show if no sessions or explicitly enabled */}
+        {showSetupTip && sessions.length === 0 && !isLoading && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-8 rounded-xl border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-900 p-4 relative"
+          >
+            <div className="flex items-start gap-4">
+              <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg">
+                <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-blue-900 dark:text-blue-100">New to banana.ai?</h3>
+                <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                  Confused about <strong>AI Gateway</strong> vs <strong>Workers</strong>? Check out our setup guide to understand how they work together.
+                </p>
+                <Link to="/docs">
+                  <Button variant="link" className="px-0 text-blue-600 dark:text-blue-400 h-auto mt-2 font-semibold">
+                    Read Setup Guide <ArrowRight className="w-3 h-3 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 text-blue-500 hover:text-blue-700 dark:hover:text-blue-300"
+                onClick={() => setShowSetupTip(false)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          </motion.div>
+        )}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
@@ -102,7 +136,7 @@ export function ProjectHub() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
               >
-                <Card 
+                <Card
                   className="group cursor-pointer hover:shadow-lg transition-all duration-300 border-border/50 hover:border-primary/50 overflow-hidden h-full flex flex-col"
                   onClick={() => navigate(`/project/${session.id}`)}
                 >
@@ -134,9 +168,9 @@ export function ProjectHub() {
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -152,7 +186,7 @@ export function ProjectHub() {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel onClick={(e) => e.stopPropagation()}>Cancel</AlertDialogCancel>
-                          <AlertDialogAction 
+                          <AlertDialogAction
                             onClick={(e) => handleDeleteProject(session.id, e as any)}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
