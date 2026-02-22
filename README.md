@@ -1,5 +1,4 @@
 # banana.ai - AI Powered Web Builder
-[aureliabutton]
 **banana.ai** is a sophisticated, dual-mode web development platform that merges the power of Generative AI with granular manual control. It allows users to generate complete, responsive, and visually stunning single-page websites simply by describing them in natural language.
 The application features a split-screen interface: on the left, an intelligent AI chat assistant (Aurelia, powered by Cloudflare Agents and Gemini/OpenAI) that understands design intent and generates React/Tailwind code; on the right, a live, interactive preview of the generated website alongside a fully functional code editor for manual refinements.
 ## Key Features
@@ -44,8 +43,6 @@ The application features a split-screen interface: on the left, an intelligent A
    This will start the Vite development server. The backend worker logic is proxied automatically.
 ## Deployment
 To deploy the application to Cloudflare Workers:
-[aureliabutton]
-Or manually via the command line:
 ```bash
 bun run deploy
 ```
@@ -57,6 +54,25 @@ The application follows a `Frontend -> API -> Worker -> Agent` flow:
 3.  **State Update:** The Agent stores the new code string in its state.
 4.  **Frontend Sync:** The frontend receives the response and parses the code block.
 5.  **Rendering:** The frontend injects this code into the Live Previewer or updates the Monaco Editor model.
+## Troubleshooting AI Gateway
+If you encounter **Error Code 2001** or "Please configure AI Gateway", follow these steps:
+### 1. Check `CF_AI_BASE_URL`
+Ensure your `wrangler.jsonc` file has the correct URL format. It **must** end with the provider name (e.g., `/openai`).
+**Correct:**
+`https://gateway.ai.cloudflare.com/v1/account-id/gateway-id/openai`
+**Incorrect:**
+`https://gateway.ai.cloudflare.com/v1/account-id/gateway-id` (Missing provider)
+`https://gateway.ai.cloudflare.com/v1/account-id/gateway-id/chat/completions` (Too long)
+### 2. Check `CF_AI_API_KEY`
+This should be the API key for the **provider** (e.g., your OpenAI `sk-...` key), NOT your Cloudflare API token. The AI Gateway passes this key to OpenAI.
+### 3. Fallback Mode
+If you cannot set up the Gateway immediately, you can bypass it by setting the Base URL directly to OpenAI in `wrangler.jsonc`:
+```jsonc
+"vars": {
+  "CF_AI_BASE_URL": "https://api.openai.com/v1",
+  "CF_AI_API_KEY": "sk-your-openai-key-here"
+}
+```
 ## Contributing
 Contributions are welcome! Please feel free to submit a Pull Request.
 ## License

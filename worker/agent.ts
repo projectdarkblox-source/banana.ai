@@ -6,7 +6,7 @@ import { API_RESPONSES } from './config';
 import { createMessage, createStreamResponse, createEncoder } from './utils';
 /**
  * ChatAgent - Main agent class using Cloudflare Agents SDK
- *
+ * 
  * This class extends the Agents SDK Agent class and handles all chat operations.
  */
 export class ChatAgent extends Agent<Env, ChatState> {
@@ -176,7 +176,13 @@ export class ChatAgent extends Agent<Env, ChatState> {
             // Determine error message
             let errorMessage: string = 'Sorry, I encountered an error processing your request.';
             if (error.message === API_RESPONSES.GATEWAY_CONFIG_ERROR || error.message.includes('2001')) {
-              errorMessage = API_RESPONSES.GATEWAY_CONFIG_ERROR;
+              errorMessage = `⚠️ **AI Configuration Error**
+I couldn't connect to the AI provider. This usually happens when the Cloudflare AI Gateway is not configured correctly.
+**How to fix:**
+1. Open \`wrangler.jsonc\` in your project.
+2. Check \`CF_AI_BASE_URL\`. It should look like: \`https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai\`
+3. Check \`CF_AI_API_KEY\`. It should be your OpenAI API key (starting with \`sk-...\`).
+*Temporary Fix:* You can try setting \`CF_AI_BASE_URL\` to \`https://api.openai.com/v1\` to bypass the gateway.`;
             } else if (error.message && error.message.includes('AI Provider Error')) {
               errorMessage = `System Error: ${error.message}`;
             }
