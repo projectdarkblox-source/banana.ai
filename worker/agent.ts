@@ -23,6 +23,9 @@ export class ChatAgent extends Agent<Env, ChatState> {
    * Initialize chat handler when agent starts
    */
   async onStart(): Promise<void> {
+    if (!this.env.CF_AI_BASE_URL || !this.env.CF_AI_API_KEY) {
+      throw new Error('AI Gateway environment variables (CF_AI_BASE_URL, CF_AI_API_KEY) are not configured.');
+    }
     this.chatHandler = new ChatHandler(
       this.env.CF_AI_BASE_URL,
       this.env.CF_AI_API_KEY,
@@ -173,7 +176,7 @@ export class ChatAgent extends Agent<Env, ChatState> {
             // Determine error message
             let errorMessage = 'Sorry, I encountered an error processing your request.';
             if (error.message === API_RESPONSES.GATEWAY_ERROR) {
-              errorMessage = 'System Error: AI Gateway not configured. Please check your Cloudflare settings.';
+              errorMessage = 'System Error: AI Gateway not configured. Please ensure CF_AI_BASE_URL and CF_AI_API_KEY environment variables are set in your Cloudflare dashboard.';
             } else if (error.message && error.message.includes('AI Provider Error')) {
               errorMessage = `System Error: ${error.message}`;
             }
