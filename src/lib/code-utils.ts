@@ -1,9 +1,10 @@
 /**
  * Extracts code blocks from a markdown string.
- * Looks for ```jsx, ```tsx, or ```javascript blocks.
+ * Looks for ```jsx, ```tsx, ```javascript, ```js, ```react, ```typescript, or ```ts blocks.
  */
 export function extractCode(markdown: string): string | null {
-  const codeBlockRegex = /```(?:jsx|tsx|javascript|react)?\s*([\s\S]*?)\s*```/;
+  // Enhanced regex to capture various language tags or even no tag if it looks like code
+  const codeBlockRegex = /```(?:jsx|tsx|javascript|js|react|typescript|ts)?\s*([\s\S]*?)\s*```/;
   const match = markdown.match(codeBlockRegex);
   if (match && match[1]) {
     return match[1].trim();
@@ -15,9 +16,9 @@ export function extractCode(markdown: string): string | null {
  * For react-live, we usually want a functional component or just JSX.
  * However, react-live's `LiveProvider` expects code that can be evaluated.
  * If the code is `export default function App() { ... }`, we might need to transform it.
- * 
+ *
  * For this implementation, we'll instruct the AI to output a component named `App` or `Component`.
- * react-live handles `render(<Component />)` automatically if `noInline` is false, 
+ * react-live handles `render(<Component />)` automatically if `noInline` is false,
  * but for complex components with hooks, `noInline={true}` and calling `render(<App/>)` is safer.
  */
 export function prepareCodeForPreview(code: string): string {
@@ -59,7 +60,7 @@ function App() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
-            Welcome to your new AI-powered design studio. 
+            Welcome to your new AI-powered design studio.
             Describe what you want to build in the chat!
           </p>
           <div className="flex justify-center p-4 bg-secondary/50 rounded-lg mb-4">
@@ -68,7 +69,7 @@ function App() {
         </CardContent>
         <CardFooter>
           <Button 
-            className="w-full" 
+            className="w-full"
             onClick={() => setCount(c => c + 1)}
           >
             Increment Counter

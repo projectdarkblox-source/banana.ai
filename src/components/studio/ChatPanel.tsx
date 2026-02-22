@@ -31,7 +31,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [chatState.messages, chatState.streamingMessage]);
-  // Initial greeting - Fixed dependency array
+  // Initial greeting
   useEffect(() => {
     if (chatState.messages.length === 0) {
       setChatState(prev => ({
