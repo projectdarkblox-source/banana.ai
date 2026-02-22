@@ -79,7 +79,8 @@ function updateWranglerJsonc() {
 function runSetupCommands() {
     const commands = [
     "bun add @monaco-editor/react@^4.6.0",
-    "bun add react-live@^4.1.0"
+    "bun add react-live@^4.1.0",
+    "bun add @monaco-editor/react react-live prism-react-renderer"
 ];
     
     if (commands.length === 0) {
