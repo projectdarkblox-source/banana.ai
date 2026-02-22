@@ -1,16 +1,18 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChatPanel } from '@/components/studio/ChatPanel';
 import { CodeEditor } from '@/components/studio/CodeEditor';
 import { LivePreview } from '@/components/studio/LivePreview';
+import { PreviewToolbar } from '@/components/studio/PreviewToolbar';
+import { MobilePreviewModal } from '@/components/modals/MobilePreviewModal';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
 import { Header } from '@/components/layout/Header';
-import { Eye, Code, Download, Share2, Smartphone, Tablet, Monitor, Save, Loader2 } from 'lucide-react';
+import { Eye, Code, Loader2 } from 'lucide-react';
 import { DEFAULT_CODE } from '@/lib/code-utils';
 import { chatService } from '@/lib/chat';
 import { api } from '@/lib/api';
+import { downloadProject } from '@/lib/export-utils';
 import { toast } from 'sonner';
 import { useDebounce } from 'react-use';
 export function StudioPage() {
@@ -21,6 +23,7 @@ export function StudioPage() {
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   // Initialize session
   useEffect(() => {
     if (sessionId) {
@@ -72,16 +75,7 @@ export function StudioPage() {
     if (value) setCode(value);
   };
   const handleExport = () => {
-    const blob = new Blob([code], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'App.tsx';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast.success('Code exported to App.tsx');
+    downloadProject(code, 'lumina-export.html');
   };
   if (isLoading) {
     return (
@@ -96,47 +90,14 @@ export function StudioPage() {
   return (
     <div className="h-screen w-full bg-background overflow-hidden flex flex-col">
       <Header>
-        <div className="hidden md:flex items-center bg-muted/50 rounded-lg p-1 border border-border">
-          <Button
-            variant={viewport === 'desktop' ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setViewport('desktop')}
-            title="Desktop View"
-          >
-            <Monitor className="w-4 h-4" />
-          </Button>
-          <Button
-            variant={viewport === 'tablet' ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setViewport('tablet')}
-            title="Tablet View"
-          >
-            <Tablet className="w-4 h-4" />
-          </Button>
-          <Button
-            variant={viewport === 'mobile' ? 'secondary' : 'ghost'}
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setViewport('mobile')}
-            title="Mobile View"
-          >
-            <Smartphone className="w-4 h-4" />
-          </Button>
-        </div>
-        <div className="h-6 w-px bg-border mx-2 hidden md:block" />
-        <div className="flex items-center gap-2">
-          {isSaving && <span className="text-xs text-muted-foreground animate-pulse mr-2">Saving...</span>}
-          <Button variant="outline" size="sm" onClick={handleExport} className="gap-2">
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export</span>
-          </Button>
-          <Button size="sm" className="gap-2 btn-gradient" onClick={() => saveCode()}>
-            <Save className="w-4 h-4" />
-            <span className="hidden sm:inline">Save</span>
-          </Button>
-        </div>
+        <PreviewToolbar 
+          viewport={viewport}
+          setViewport={setViewport}
+          onExport={handleExport}
+          onSave={saveCode}
+          onMobilePreview={() => setIsMobileModalOpen(true)}
+          isSaving={isSaving}
+        />
       </Header>
       {/* Main Workspace */}
       <div className="flex-1 overflow-hidden">
@@ -180,6 +141,12 @@ export function StudioPage() {
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
+      {/* Mobile Preview Modal */}
+      <MobilePreviewModal 
+        isOpen={isMobileModalOpen} 
+        onClose={() => setIsMobileModalOpen(false)} 
+        code={code} 
+      />
     </div>
   );
 }
