@@ -37,6 +37,8 @@ export interface SessionInfo {
   title: string;
   createdAt: number;
   lastActive: number;
+  previewCode?: string; // Small snippet for preview if needed
+  thumbnail?: string;   // URL to thumbnail image if we implement screenshotting later
 }
 export interface Tool {
   name: string;

@@ -24,7 +24,7 @@ export class ChatAgent extends Agent<Env, ChatState> {
    */
   async onStart(): Promise<void> {
     this.chatHandler = new ChatHandler(
-      this.env.CF_AI_BASE_URL ,
+      this.env.CF_AI_BASE_URL,
       this.env.CF_AI_API_KEY,
       this.state.model
     );
@@ -50,6 +50,9 @@ export class ChatAgent extends Agent<Env, ChatState> {
       if (method === 'POST' && url.pathname === '/model') {
         return this.handleModelUpdate(await request.json());
       }
+      if (method === 'PUT' && url.pathname === '/code') {
+        return this.handleCodeUpdate(await request.json());
+      }
       return Response.json({
         success: false,
         error: API_RESPONSES.NOT_FOUND
@@ -70,6 +73,17 @@ export class ChatAgent extends Agent<Env, ChatState> {
       success: true,
       data: this.state
     });
+  }
+  /**
+   * Update the current code directly (used for manual saves)
+   */
+  private handleCodeUpdate(body: { code: string }): Response {
+    const { code } = body;
+    if (typeof code !== 'string') {
+        return Response.json({ success: false, error: 'Invalid code' }, { status: 400 });
+    }
+    this.setState({ ...this.state, currentCode: code });
+    return Response.json({ success: true, data: { saved: true } });
   }
   /**
    * Process new chat message
@@ -114,16 +128,6 @@ export class ChatAgent extends Agent<Env, ChatState> {
       9. Available components in scope: Button, Card, Input, Label, Tabs, Switch, Slider, Badge, Avatar, Separator, Progress, ScrollArea, Alert, Accordion, Checkbox, RadioGroup, Select, Textarea, Tooltip, Dialog, Popover, HoverCard, Menubar.
       10. Be creative with design. Use gradients, shadows, and proper spacing (p-4, p-6, gap-4).
       If the user provides existing code, modify it according to their request.`;
-      // We need to modify how messages are passed to include the system prompt
-      // Since ChatHandler builds messages internally, we'll prepend this to the user message or handle it in ChatHandler
-      // For now, let's prepend it to the first message context if it's not there, or rely on ChatHandler's default system prompt being overridden.
-      // Actually, ChatHandler has a hardcoded system prompt. We should update ChatHandler to accept a custom system prompt or modify it here.
-      // Since we can't easily modify ChatHandler without rewriting it, we'll prepend the instructions to the user message for the first turn,
-      // or we can update ChatHandler. Let's update ChatHandler in a separate step if needed, but for now, let's try to guide it via the user message context.
-      // Better approach: We will modify ChatHandler in the next file update to accept system prompt override.
-      // For this file, we'll assume ChatHandler is updated or we pass it in a way that works.
-      // Let's actually update ChatHandler in worker/chat.ts to be more flexible.
-      // For now, let's just proceed with the standard flow, but we'll update ChatHandler in the next step.
       if (stream) {
         const { readable, writable } = new TransformStream();
         const writer = writable.getWriter();
@@ -146,7 +150,7 @@ export class ChatAgent extends Agent<Env, ChatState> {
                   console.error('Write error:', writeError);
                 }
               },
-              systemPrompt // We will update ChatHandler to accept this
+              systemPrompt
             );
             const assistantMessage = createMessage('assistant', response.content, response.toolCalls);
             // Extract code if present and update state

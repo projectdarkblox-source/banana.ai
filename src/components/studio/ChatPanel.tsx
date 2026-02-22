@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Bot, User, Sparkles, Loader2, Code2, Terminal } from 'lucide-react';
+import { Send, Bot, User, Sparkles, Loader2, Code2, Terminal, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -31,7 +31,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [chatState.messages, chatState.streamingMessage]);
-  // Initial greeting
+  // Initial greeting - Fixed dependency array
   useEffect(() => {
     if (chatState.messages.length === 0) {
       setChatState(prev => ({
@@ -44,7 +44,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
         }]
       }));
     }
-  }, []);
+  }, [chatState.messages.length]);
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!input.trim() || isLoading) return;
@@ -65,8 +65,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
     }));
     try {
       // Send current code context if it's a refinement request
-      // We append it to the prompt invisibly to the user
-      const promptWithContext = chatState.messages.length > 1 
+      const promptWithContext = chatState.messages.length > 1
         ? `Current code:\n\`\`\`jsx\n${currentCode}\n\`\`\`\n\nUser request: ${message}`
         : message;
       await chatService.sendMessage(promptWithContext, chatState.model, (chunk) => {
@@ -75,8 +74,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
           streamingMessage: (prev.streamingMessage || '') + chunk
         }));
       });
-      // After streaming is done, we need to fetch the full final state to get the complete message
-      // and process any code blocks
+      // After streaming is done, fetch full state
       const response = await chatService.getMessages();
       if (response.success && response.data) {
         const finalState = response.data;
@@ -144,8 +142,8 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
               >
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border shadow-sm",
-                  msg.role === 'user' 
-                    ? "bg-primary text-primary-foreground border-primary" 
+                  msg.role === 'user'
+                    ? "bg-primary text-primary-foreground border-primary"
                     : "bg-background border-border"
                 )}>
                   {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -156,8 +154,8 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
                 )}>
                   <div className={cn(
                     "p-3 rounded-2xl text-sm shadow-sm",
-                    msg.role === 'user' 
-                      ? "bg-primary text-primary-foreground rounded-tr-sm" 
+                    msg.role === 'user'
+                      ? "bg-primary text-primary-foreground rounded-tr-sm"
                       : "bg-card border border-border rounded-tl-sm"
                   )}>
                     <div className="whitespace-pre-wrap leading-relaxed">
@@ -190,7 +188,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
                 </div>
               </motion.div>
             )}
-            {/* Loading Indicator (when not streaming yet) */}
+            {/* Loading Indicator */}
             {isLoading && !chatState.streamingMessage && (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -208,6 +206,27 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
               </motion.div>
             )}
           </AnimatePresence>
+          {/* Empty State / Suggestions */}
+          {chatState.messages.length <= 1 && !isLoading && (
+             <div className="mt-8 grid grid-cols-1 gap-2">
+               <p className="text-xs text-muted-foreground mb-2 font-medium">Try asking:</p>
+               {[
+                 "Landing page for a coffee shop",
+                 "Modern dashboard with charts",
+                 "Portfolio for a photographer",
+                 "Login form with glassmorphism"
+               ].map((suggestion) => (
+                 <button
+                   key={suggestion}
+                   onClick={() => setInput(suggestion)}
+                   className="text-left text-sm p-3 rounded-lg border border-border bg-card hover:bg-accent hover:text-accent-foreground transition-colors flex items-center justify-between group"
+                 >
+                   {suggestion}
+                   <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                 </button>
+               ))}
+             </div>
+          )}
         </div>
       </ScrollArea>
       {/* Input Area */}
