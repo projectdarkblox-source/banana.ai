@@ -6,27 +6,39 @@ import { API_RESPONSES } from './config';
 /**
  * ChatHandler - Handles all chat-related operations
  *
- * This class encapsulates the OpenAI integration and tool execution logic,
- * making it easy for AI developers to understand and extend the functionality.
+ * This class encapsulates the OpenAI integration and tool execution logic.
+ * It specifically handles the URL construction for Cloudflare AI Gateway.
  */
 export class ChatHandler {
   private client: OpenAI;
   private model: string;
   constructor(aiGatewayUrl: string, apiKey: string, model: string) {
-    // Ensure the base URL is correct for the OpenAI SDK when using Cloudflare AI Gateway
-    // The SDK expects the base URL to end with /v1 usually, but Cloudflare AI Gateway
-    // endpoints often look like https://gateway.ai.cloudflare.com/v1/{account}/{gateway}/openai
-    // The OpenAI SDK appends /chat/completions to the base URL.
-    // If the provided URL doesn't end in a slash, we might need to be careful, but usually
-    // the SDK handles it. However, for AI Gateway, we need to make sure we are hitting the right endpoint.
+    // Sanitize the AI Gateway URL
+    // The OpenAI SDK automatically appends '/chat/completions' to the baseURL.
+    // Cloudflare AI Gateway URLs typically look like:
+    // https://gateway.ai.cloudflare.com/v1/{account}/{gateway}/{provider}
+    // We need to ensure we don't have trailing slashes or duplicate paths.
+    let baseURL = aiGatewayUrl.trim();
+    if (baseURL.endsWith('/')) {
+      baseURL = baseURL.slice(0, -1);
+    }
+    // If the URL ends with /chat/completions, remove it because the SDK adds it
+    if (baseURL.endsWith('/chat/completions')) {
+      baseURL = baseURL.replace('/chat/completions', '');
+    }
+    // Ensure it ends with /openai if it's a Cloudflare Gateway URL and doesn't have a provider
+    // This is a heuristic; usually the user provides the full provider URL.
+    // But if they provided just the gateway root, we might need to append /openai.
+    // However, it's safer to assume the user provided the full path to the provider.
+    console.log("[ChatHandler] Initializing with Base URL:", baseURL);
     this.client = new OpenAI({
-      baseURL: aiGatewayUrl,
+      baseURL: baseURL,
       apiKey: apiKey,
       defaultHeaders: {
-        // Optional: Add any specific headers if needed for Cloudflare
+        // Cloudflare AI Gateway specific headers can be added here if needed
+        'cf-aig-metadata': JSON.stringify({ app: 'banana-ai' })
       }
     });
-    console.log("ChatHandler initialized with Base URL:", aiGatewayUrl);
     this.model = model;
   }
   /**
@@ -51,8 +63,7 @@ export class ChatHandler {
           messages,
           tools: toolDefinitions,
           tool_choice: 'auto',
-          // Use max_tokens instead of max_completion_tokens for better compatibility
-          max_tokens: 4000,
+          max_tokens: 2000, // Reduced to be safe with gateway limits
           stream: true,
         });
         return this.handleStreamResponse(stream, message, conversationHistory, onChunk);
@@ -63,14 +74,15 @@ export class ChatHandler {
         messages,
         tools: toolDefinitions,
         tool_choice: 'auto',
-        max_tokens: 4000,
+        max_tokens: 2000,
         stream: false
       });
       return this.handleNonStreamResponse(completion, message, conversationHistory);
     } catch (error: any) {
-      console.error('OpenAI API Error:', error);
-      // Check for specific Cloudflare AI Gateway errors
+      console.error('[ChatHandler] OpenAI API Error:', error);
+      // Check for specific Cloudflare AI Gateway errors (Code 2001 = Invalid/Missing Provider)
       if (error?.status === 400 && error?.error?.code === 2001) {
+        console.error('[ChatHandler] Gateway Configuration Error. Please check if the AI Gateway URL includes the provider (e.g., /openai) at the end.');
         throw new Error(API_RESPONSES.GATEWAY_ERROR);
       }
       // Re-throw with a more descriptive message if possible
@@ -121,7 +133,7 @@ export class ChatHandler {
         }
       }
     } catch (error) {
-      console.error('Stream processing error:', error);
+      console.error('[ChatHandler] Stream processing error:', error);
       throw new Error('Stream processing failed');
     }
     if (accumulatedToolCalls.length > 0) {
@@ -170,7 +182,7 @@ export class ChatHandler {
             result
           };
         } catch (error) {
-          console.error(`Tool execution failed for ${tc.function.name}:`, error);
+          console.error(`[ChatHandler] Tool execution failed for ${tc.function.name}:`, error);
           return {
             id: tc.id,
             name: tc.function.name,
@@ -207,7 +219,7 @@ export class ChatHandler {
           tool_call_id: openAiToolCalls[index]?.id || result.id
         }))
       ],
-      max_tokens: 4000
+      max_tokens: 2000
     });
     return followUpCompletion.choices[0]?.message?.content || 'Tool results processed successfully.';
   }
