@@ -39,34 +39,34 @@ export function HomePage() {
       {/* Top Bar */}
       <header className="h-14 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-4 shrink-0 z-50">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-            <span className="text-white font-bold text-lg">L</span>
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
+            <span className="text-white font-bold text-lg">B</span>
           </div>
-          <span className="font-bold text-lg hidden sm:inline-block">Lumina Architect</span>
+          <span className="font-bold text-lg hidden sm:inline-block">banana.ai</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="hidden md:flex items-center bg-muted/50 rounded-lg p-1 border border-border">
-            <Button 
-              variant={viewport === 'desktop' ? 'secondary' : 'ghost'} 
-              size="icon" 
+            <Button
+              variant={viewport === 'desktop' ? 'secondary' : 'ghost'}
+              size="icon"
               className="h-7 w-7"
               onClick={() => setViewport('desktop')}
               title="Desktop View"
             >
               <Monitor className="w-4 h-4" />
             </Button>
-            <Button 
-              variant={viewport === 'tablet' ? 'secondary' : 'ghost'} 
-              size="icon" 
+            <Button
+              variant={viewport === 'tablet' ? 'secondary' : 'ghost'}
+              size="icon"
               className="h-7 w-7"
               onClick={() => setViewport('tablet')}
               title="Tablet View"
             >
               <Tablet className="w-4 h-4" />
             </Button>
-            <Button 
-              variant={viewport === 'mobile' ? 'secondary' : 'ghost'} 
-              size="icon" 
+            <Button
+              variant={viewport === 'mobile' ? 'secondary' : 'ghost'}
+              size="icon"
               className="h-7 w-7"
               onClick={() => setViewport('mobile')}
               title="Mobile View"

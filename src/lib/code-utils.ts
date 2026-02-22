@@ -54,8 +54,8 @@ function App() {
       <Card className="w-[350px] shadow-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-blue-500" />
-            <span>Lumina Architect</span>
+            <Sparkles className="w-5 h-5 text-yellow-500" />
+            <span>banana.ai</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -68,7 +68,7 @@ function App() {
           </div>
         </CardContent>
         <CardFooter>
-          <Button 
+          <Button
             className="w-full"
             onClick={() => setCount(c => c + 1)}
           >

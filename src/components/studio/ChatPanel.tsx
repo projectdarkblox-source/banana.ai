@@ -39,7 +39,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
         messages: [{
           id: 'welcome',
           role: 'assistant',
-          content: "Hello! I'm Lumina, your AI Architect. Describe the UI you want to build, and I'll generate the React code for you.",
+          content: "Hello! I'm Aurelia, your AI Architect at banana.ai. Describe the UI you want to build, and I'll generate the React code for you.",
           timestamp: Date.now()
         }]
       }));
@@ -113,11 +113,11 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
       {/* Header */}
       <div className="p-4 border-b border-sidebar-border flex items-center justify-between bg-sidebar/50 backdrop-blur-sm">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
             <Sparkles className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h2 className="font-semibold text-sm">Lumina Architect</h2>
+            <h2 className="font-semibold text-sm">banana.ai</h2>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               <span className="text-xs text-muted-foreground">Online</span>
