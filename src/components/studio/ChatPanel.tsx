@@ -149,7 +149,7 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
                     "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border shadow-sm",
                     msg.role === 'user'
                       ? "bg-primary text-primary-foreground border-primary"
-                      : isError 
+                      : isError
                         ? "bg-destructive/10 border-destructive/20 text-destructive"
                         : "bg-background border-border"
                   )}>
@@ -172,9 +172,9 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
                           <div className="flex flex-col gap-2">
                             <span className="font-semibold">Error</span>
                             {msg.content.replace('System Error:', '').trim()}
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
+                            <Button
+                              variant="outline"
+                              size="sm"
                               className="self-start mt-2 h-7 text-xs border-destructive/30 hover:bg-destructive/10"
                               onClick={() => setInput(chatState.messages[chatState.messages.length - 2]?.content || '')}
                             >

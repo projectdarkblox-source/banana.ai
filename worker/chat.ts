@@ -52,7 +52,7 @@ export class ChatHandler {
           tools: toolDefinitions,
           tool_choice: 'auto',
           // Use max_tokens instead of max_completion_tokens for better compatibility
-          max_tokens: 4000, 
+          max_tokens: 4000,
           stream: true,
         });
         return this.handleStreamResponse(stream, message, conversationHistory, onChunk);
