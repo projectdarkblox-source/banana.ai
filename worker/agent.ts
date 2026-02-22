@@ -175,7 +175,7 @@ export class ChatAgent extends Agent<Env, ChatState> {
             console.error('Streaming error:', error);
             // Determine error message
             let errorMessage: string = 'Sorry, I encountered an error processing your request.';
-            if (error.message === API_RESPONSES.GATEWAY_ERROR) {
+            if (error.message === API_RESPONSES.GATEWAY_CONFIG_ERROR || error.message.includes('2001')) {
               errorMessage = API_RESPONSES.GATEWAY_CONFIG_ERROR;
             } else if (error.message && error.message.includes('AI Provider Error')) {
               errorMessage = `System Error: ${error.message}`;
@@ -233,7 +233,7 @@ export class ChatAgent extends Agent<Env, ChatState> {
       console.error('Chat processing error:', error);
       this.setState({ ...this.state, isProcessing: false });
       let errorMessage: string = API_RESPONSES.PROCESSING_ERROR;
-      if (error.message === API_RESPONSES.GATEWAY_ERROR) {
+      if (error.message === API_RESPONSES.GATEWAY_CONFIG_ERROR || error.message.includes('2001')) {
         errorMessage = API_RESPONSES.GATEWAY_CONFIG_ERROR;
       }
       return Response.json({

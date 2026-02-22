@@ -17,20 +17,31 @@ export class ChatHandler {
     // The OpenAI SDK automatically appends '/chat/completions' to the baseURL.
     // Cloudflare AI Gateway URLs typically look like:
     // https://gateway.ai.cloudflare.com/v1/{account}/{gateway}/{provider}
-    // We need to ensure we don't have trailing slashes or duplicate paths.
     let baseURL = aiGatewayUrl.trim();
-    if (baseURL.endsWith('/')) {
+    // 1. Remove trailing slashes
+    while (baseURL.endsWith('/')) {
       baseURL = baseURL.slice(0, -1);
     }
-    // If the URL ends with /chat/completions, remove it because the SDK adds it
+    // 2. Remove '/chat/completions' if the user accidentally pasted the full endpoint
     if (baseURL.endsWith('/chat/completions')) {
       baseURL = baseURL.replace('/chat/completions', '');
     }
-    // Ensure it ends with /openai if it's a Cloudflare Gateway URL and doesn't have a provider
-    // This is a heuristic; usually the user provides the full provider URL.
-    // But if they provided just the gateway root, we might need to append /openai.
-    // However, it's safer to assume the user provided the full path to the provider.
-    console.log("[ChatHandler] Initializing with Base URL:", baseURL);
+    // 3. Remove trailing slash again just in case
+    while (baseURL.endsWith('/')) {
+      baseURL = baseURL.slice(0, -1);
+    }
+    // 4. Heuristic: If it's a Cloudflare Gateway URL, ensure it ends with a provider.
+    // Common mistake: User pastes ".../my-gateway" but forgets "/openai"
+    if (baseURL.includes('gateway.ai.cloudflare.com')) {
+        // Check if it ends with a known provider (we assume openai for this template)
+        // If it doesn't end with /openai, /azure-openai, /huggingface, etc., we warn or append.
+        // For this specific template using OpenAI SDK, it MUST be the openai provider.
+        if (!baseURL.endsWith('/openai')) {
+            console.warn(`[ChatHandler] URL "${baseURL}" does not end with '/openai'. Appending it automatically.`);
+            baseURL = `${baseURL}/openai`;
+        }
+    }
+    console.log("[ChatHandler] Initializing OpenAI Client with Base URL:", baseURL);
     this.client = new OpenAI({
       baseURL: baseURL,
       apiKey: apiKey,
@@ -81,9 +92,11 @@ export class ChatHandler {
     } catch (error: any) {
       console.error('[ChatHandler] OpenAI API Error:', error);
       // Check for specific Cloudflare AI Gateway errors (Code 2001 = Invalid/Missing Provider)
-      if (error?.status === 400 && error?.error?.code === 2001) {
+      // The error object structure from OpenAI SDK might vary, so we check safely.
+      const errorCode = error?.error?.code || error?.code;
+      if (error?.status === 400 && (errorCode === 2001 || JSON.stringify(error).includes('2001'))) {
         console.error('[ChatHandler] Gateway Configuration Error. Please check if the AI Gateway URL includes the provider (e.g., /openai) at the end.');
-        throw new Error(API_RESPONSES.GATEWAY_ERROR);
+        throw new Error(API_RESPONSES.GATEWAY_CONFIG_ERROR);
       }
       // Re-throw with a more descriptive message if possible
       if (error instanceof Error) {
