@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Bot, User, Sparkles, Loader2, Code2, Terminal, ArrowRight } from 'lucide-react';
+import { Send, Bot, User, Sparkles, Loader2, Code2, Terminal, ArrowRight, AlertTriangle, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -108,6 +108,9 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
       handleSubmit();
     }
   };
+  const isSystemError = (content: string) => {
+    return content.startsWith('System Error:') || content.includes('AI Gateway not configured');
+  };
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border">
       {/* Header */}
@@ -130,44 +133,66 @@ export function ChatPanel({ onCodeGenerated, currentCode }: ChatPanelProps) {
       <ScrollArea className="flex-1 p-4" ref={scrollRef}>
         <div className="space-y-6 max-w-3xl mx-auto">
           <AnimatePresence initial={false}>
-            {chatState.messages.map((msg) => (
-              <motion.div
-                key={msg.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn(
-                  "flex gap-3",
-                  msg.role === 'user' ? "flex-row-reverse" : "flex-row"
-                )}
-              >
-                <div className={cn(
-                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border shadow-sm",
-                  msg.role === 'user'
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background border-border"
-                )}>
-                  {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-                </div>
-                <div className={cn(
-                  "flex flex-col gap-1 max-w-[85%]",
-                  msg.role === 'user' ? "items-end" : "items-start"
-                )}>
+            {chatState.messages.map((msg) => {
+              const isError = isSystemError(msg.content);
+              return (
+                <motion.div
+                  key={msg.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn(
+                    "flex gap-3",
+                    msg.role === 'user' ? "flex-row-reverse" : "flex-row"
+                  )}
+                >
                   <div className={cn(
-                    "p-3 rounded-2xl text-sm shadow-sm",
+                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border shadow-sm",
                     msg.role === 'user'
-                      ? "bg-primary text-primary-foreground rounded-tr-sm"
-                      : "bg-card border border-border rounded-tl-sm"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : isError 
+                        ? "bg-destructive/10 border-destructive/20 text-destructive"
+                        : "bg-background border-border"
                   )}>
-                    <div className="whitespace-pre-wrap leading-relaxed">
-                      {msg.content}
-                    </div>
+                    {msg.role === 'user' ? <User className="w-4 h-4" /> : isError ? <AlertTriangle className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                   </div>
-                  <span className="text-[10px] text-muted-foreground px-1 opacity-50">
-                    {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-              </motion.div>
-            ))}
+                  <div className={cn(
+                    "flex flex-col gap-1 max-w-[85%]",
+                    msg.role === 'user' ? "items-end" : "items-start"
+                  )}>
+                    <div className={cn(
+                      "p-3 rounded-2xl text-sm shadow-sm",
+                      msg.role === 'user'
+                        ? "bg-primary text-primary-foreground rounded-tr-sm"
+                        : isError
+                          ? "bg-destructive/10 border-destructive/20 text-destructive rounded-tl-sm"
+                          : "bg-card border border-border rounded-tl-sm"
+                    )}>
+                      <div className="whitespace-pre-wrap leading-relaxed">
+                        {isError ? (
+                          <div className="flex flex-col gap-2">
+                            <span className="font-semibold">Error</span>
+                            {msg.content.replace('System Error:', '').trim()}
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="self-start mt-2 h-7 text-xs border-destructive/30 hover:bg-destructive/10"
+                              onClick={() => setInput(chatState.messages[chatState.messages.length - 2]?.content || '')}
+                            >
+                              <RotateCcw className="w-3 h-3 mr-1" /> Retry
+                            </Button>
+                          </div>
+                        ) : (
+                          msg.content
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground px-1 opacity-50">
+                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </motion.div>
+              );
+            })}
             {/* Streaming Message */}
             {chatState.streamingMessage && (
               <motion.div

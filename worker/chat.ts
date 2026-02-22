@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import type { Message, ToolCall } from './types';
 import { getToolDefinitions, executeTool } from './tools';
 import { ChatCompletionMessageFunctionToolCall } from 'openai/resources/index.mjs';
+import { API_RESPONSES } from './config';
 /**
  * ChatHandler - Handles all chat-related operations
  *
@@ -12,11 +13,20 @@ export class ChatHandler {
   private client: OpenAI;
   private model: string;
   constructor(aiGatewayUrl: string, apiKey: string, model: string) {
+    // Ensure the base URL is correct for the OpenAI SDK when using Cloudflare AI Gateway
+    // The SDK expects the base URL to end with /v1 usually, but Cloudflare AI Gateway
+    // endpoints often look like https://gateway.ai.cloudflare.com/v1/{account}/{gateway}/openai
+    // The OpenAI SDK appends /chat/completions to the base URL.
+    // If the provided URL doesn't end in a slash, we might need to be careful, but usually
+    // the SDK handles it. However, for AI Gateway, we need to make sure we are hitting the right endpoint.
     this.client = new OpenAI({
       baseURL: aiGatewayUrl,
-      apiKey: apiKey
+      apiKey: apiKey,
+      defaultHeaders: {
+        // Optional: Add any specific headers if needed for Cloudflare
+      }
     });
-    console.log("BASE URL", aiGatewayUrl);
+    console.log("ChatHandler initialized with Base URL:", aiGatewayUrl);
     this.model = model;
   }
   /**
@@ -33,29 +43,42 @@ export class ChatHandler {
   }> {
     const messages = this.buildConversationMessages(message, conversationHistory, systemPrompt);
     const toolDefinitions = await getToolDefinitions();
-    if (onChunk) {
-      // Use streaming with callback
-      const stream = await this.client.chat.completions.create({
+    try {
+      if (onChunk) {
+        // Use streaming with callback
+        const stream = await this.client.chat.completions.create({
+          model: this.model,
+          messages,
+          tools: toolDefinitions,
+          tool_choice: 'auto',
+          // Use max_tokens instead of max_completion_tokens for better compatibility
+          max_tokens: 4000, 
+          stream: true,
+        });
+        return this.handleStreamResponse(stream, message, conversationHistory, onChunk);
+      }
+      // Non-streaming response
+      const completion = await this.client.chat.completions.create({
         model: this.model,
         messages,
         tools: toolDefinitions,
         tool_choice: 'auto',
-        max_completion_tokens: 16000,
-        stream: true,
-        // reasoning_effort: 'low'
+        max_tokens: 4000,
+        stream: false
       });
-      return this.handleStreamResponse(stream, message, conversationHistory, onChunk);
+      return this.handleNonStreamResponse(completion, message, conversationHistory);
+    } catch (error: any) {
+      console.error('OpenAI API Error:', error);
+      // Check for specific Cloudflare AI Gateway errors
+      if (error?.status === 400 && error?.error?.code === 2001) {
+        throw new Error(API_RESPONSES.GATEWAY_ERROR);
+      }
+      // Re-throw with a more descriptive message if possible
+      if (error instanceof Error) {
+        throw new Error(`AI Provider Error: ${error.message}`);
+      }
+      throw error;
     }
-    // Non-streaming response
-    const completion = await this.client.chat.completions.create({
-      model: this.model,
-      messages,
-      tools: toolDefinitions,
-      tool_choice: 'auto',
-      max_tokens: 16000,
-      stream: false
-    });
-    return this.handleNonStreamResponse(completion, message, conversationHistory);
   }
   private async handleStreamResponse(
     stream: AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>,
@@ -184,7 +207,7 @@ export class ChatHandler {
           tool_call_id: openAiToolCalls[index]?.id || result.id
         }))
       ],
-      max_tokens: 16000
+      max_tokens: 4000
     });
     return followUpCompletion.choices[0]?.message?.content || 'Tool results processed successfully.';
   }

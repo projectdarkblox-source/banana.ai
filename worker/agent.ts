@@ -168,11 +168,17 @@ export class ChatAgent extends Agent<Env, ChatState> {
               streamingMessage: '',
               currentCode
             });
-          } catch (error) {
+          } catch (error: any) {
             console.error('Streaming error:', error);
+            // Determine error message
+            let errorMessage = 'Sorry, I encountered an error processing your request.';
+            if (error.message === API_RESPONSES.GATEWAY_ERROR) {
+              errorMessage = 'System Error: AI Gateway not configured. Please check your Cloudflare settings.';
+            } else if (error.message && error.message.includes('AI Provider Error')) {
+              errorMessage = `System Error: ${error.message}`;
+            }
             // Write error to stream
             try {
-              const errorMessage = 'Sorry, I encountered an error processing your request.';
               writer.write(encoder.encode(errorMessage));
               const errorMsg = createMessage('assistant', errorMessage);
               this.setState({
@@ -220,12 +226,16 @@ export class ChatAgent extends Agent<Env, ChatState> {
         success: true,
         data: this.state
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Chat processing error:', error);
       this.setState({ ...this.state, isProcessing: false });
+      let errorMessage = API_RESPONSES.PROCESSING_ERROR;
+      if (error.message === API_RESPONSES.GATEWAY_ERROR) {
+        errorMessage = 'System Error: AI Gateway not configured. Please check your Cloudflare settings.';
+      }
       return Response.json({
         success: false,
-        error: API_RESPONSES.PROCESSING_ERROR
+        error: errorMessage
       }, { status: 500 });
     }
   }
